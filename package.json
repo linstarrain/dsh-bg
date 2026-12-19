@@ -40,5 +40,6 @@
         "@deepseek-ai/dsh-client-ui-settings-general"
       ]
     }
-  }
+  },
+  "author": "芝士仓鼠鼠"
 }
