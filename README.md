@@ -4,7 +4,7 @@
 
 给 [DSH（DeepSeek Harness）](https://github.com/deepseek-ai) 换背景的插件：在「设置 → 通用设置」里多一行 **「背景（渐变 / 图片 / 视频）」**，支持纯色渐变、图片、静音循环视频，并可调位置、缩放、浓淡、暗幕和界面玻璃透明度。
 
-当前版本：**0.5.0**。
+当前版本：**0.6.0**。
 
 > 开发与实测环境：**Windows + DSH 桌面端 0.3.0-rc.3**。插件依赖 DSH 的设置页插槽与界面 CSS 变量，DSH 大版本升级后可能需要适配；其他系统未实测。
 
@@ -12,9 +12,28 @@
 
 ## 功能清单
 
-- **求 Star 小弹窗**：第一次成功调整背景后（换图 / 换渐变 / 拖滑杆等，含外观独立小窗）会弹一次「觉得好用的话，去 GitHub 点个 Star 吧 ⭐」小卡片；整张用仓鼠大脸图 `assets/star-bg.jpg` 铺满（宿主路由 `/dsh-bg/star-bg`，按原图 1440×1066 比例显示整只仓鼠，无实底），只在文字下方垫淡暗渐变 + 白字描边/阴影/加粗，仓库链接、两个按钮和 × 带半透明暗底，字清楚又不挡图；点「去 Star」或「知道了，不再提醒」后写入 localStorage，以后不再弹。
+- **导出到 Wallpaper Engine**（0.6.0 新增）：背景设置里多一块「Wallpaper Engine」→ 点「导出到 Wallpaper Engine」，把现在的背景（渐变 / 图片 / 视频）做成一个本地网页壁纸工程，写进 Wallpaper Engine 的 `projects\myprojects\dsh-bg\`（`project.json` + `index.html` + 预览图 + 素材）。打开 Wallpaper Engine →「本地壁纸」→ 选「DSH-BG · 渐变 / 图片 / 视频」→ 应用。
+  - 渐变：颜色、角度、流动开关和流动速度（20–500%）照搬；图片：按缩放 / 位置铺；
+  - 视频：静音循环；Wallpaper Engine 的网页内核不认 H.264，导出时会用 ffmpeg 自动转成 WebM（VP9，无音轨），所以视频是动着的，不是死图；
+  - 导出的是独立网页（只用 HTML / CSS / JS，不依赖 DSH，也不读 DSH 的任何东西）；重复导出只会更新同一个工程。
+- **求 Star 小弹窗**：只在**真的把背景用起来之后**（选好渐变 / 图片 / 视频并保存成功，不是在设置里随便滑一下就弹）提**至多一次**「觉得好用的话，去 GitHub 点个 Star 吧 ⭐」小卡片；整张用仓鼠大脸图 `assets/star-bg.jpg` 铺满（宿主路由 `/dsh-bg/star-bg`，按原图 1440×1066 比例显示整只仓鼠，无实底），只在文字下方垫淡暗渐变 + 白字描边/阴影/加粗，仓库链接、两个按钮和 × 带半透明暗底，字清楚又不挡图。卡片一亮就记住「已经提过」，刷新 / 重启不会再弹；点「去 Star」或「知道了，不再提醒」后写入 localStorage 并和几个插件共用（`dsh-star-prompt:v1:shared`），以后都不再弹。
 
   ![求 Star 小卡片（整只仓鼠底图，无实底）](assets/screenshots/star-card.png)
+
+- **小彩蛋**：打开背景设置时，**同一天最多中一次**（1/4 概率）会在面板底部冒一句小话；不弹窗、不发声、不挡输入。那一行点「不再显示」就永久关掉（几个插件共用这个开关）。
+
+### 导出到 Wallpaper Engine 的细节
+
+| 项 | 说明 |
+| --- | --- |
+| 入口 | 背景设置里「Wallpaper Engine」块 →「导出到 Wallpaper Engine」按钮（点一次就更新好工程）。 |
+| 工程位置 | Wallpaper Engine 的 `projects\myprojects\dsh-bg\`（自动找 Steam 库里的 Wallpaper Engine；找不到可设 `DSH_BG_WE_DIR` 指到 `…\projects\myprojects`）。 |
+| 工程内容 | `project.json`、`index.html`、`preview.jpg / preview.png`、`media\…`。 |
+| 渐变 | 颜色、角度、流动、流动速度都照搬 dsh-bg 的画法（渐变层 + 泛光层 + 暗幕）。 |
+| 图片 | 按当前的缩放 / 左右 / 上下 / 浓淡 / 暗幕铺。 |
+| 视频 | 静音循环；用 ffmpeg 转成 WebM（VP9、无音轨；宽度超过 2560 会等比缩到 2560）再放进去。 |
+| 预览图 | 图片 / 视频用 ffmpeg 抽一帧缩成 640×360；渐变用 Edge 无头截图。没有 ffmpeg / Edge 时退化成没有预览（不影响 Wallpaper Engine 打开工程）。 |
+| 什么时候生效 | 导出后在 Wallpaper Engine 里点「本地壁纸」就能看到（列表还没出现时按 F5 或重开 Wallpaper Engine）。 |
 
 ### 背景模式
 
@@ -99,11 +118,15 @@
 | --- | --- | --- |
 | `DSH_HOME` | DSH 主目录 | `~/.dsh` |
 | `DSH_BG_DIR` | 背景数据目录 | `$DSH_HOME/background` |
+| `DSH_BG_WE_DIR` | Wallpaper Engine 的 `projects\myprojects` 目录（导出用） | 自动从 Steam 库查找 |
+| `DSH_BG_FFMPEG` / `DSH_BG_FFPROBE` | 指定 ffmpeg / ffprobe（视频转 WebM、抽预览帧用） | 先找 PATH / 常见路径 |
+| `DSH_BG_EDGE` | 指定 Chromium 系浏览器（渐变预览图用） | 自动找 Edge / Chrome |
 
 ## 已知不足
 
 - 在 **Windows + DSH 0.3.0-rc.3** 上开发、实测；其他系统和其他 DSH 版本未验证。界面玻璃效果依赖 DSH 当前版本的 CSS 类名与变量，DSH 升级后可能需要适配。
 - 一次只能启用一个背景；不支持背景轮播 / 播放列表。
+- 导出到 Wallpaper Engine 目前只在 Windows 版 Wallpaper Engine（web 类型本地壁纸）上实测；没有 ffmpeg 时视频会原样拷进去，Wallpaper Engine 的网页内核不认 H.264，可能黑屏（装了 ffmpeg 会自动转 WebM）。
 - 视频背景会静音循环，暂不支持播放速度、剪裁时长、视频音量等设置。
 - 上传的图片 / 视频会完整复制一份到背景数据目录；大文件（接近 300MB）会占用较多磁盘空间，需要自己清理旧素材文件。
 - 背景过亮或过花时可能会影响文字可读性，建议配合「暗幕」、`dsh-text-color` 的自动反色 / 描边保底使用。
